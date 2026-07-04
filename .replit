@@ -1,4 +1,4 @@
-modules = ["nodejs-24"]
+modules = ["nodejs-24", "java-graalvm22.3"]
 
 [deployment]
 router = "application"
@@ -10,6 +10,27 @@ env = { "CI" = "true" }
 
 [workflows]
 runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "lifeos-api-gateway"
+
+[[workflows.workflow]]
+name = "lifeos-api-gateway"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd artifacts/lifeos-api-gateway && mvn spring-boot:run -Dspring-boot.run.jvmArguments='-Xmx256m'"
+waitForPort = 8000
 
 [agent]
 stack = "PNPM_WORKSPACE"

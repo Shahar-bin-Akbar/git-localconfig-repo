@@ -1,0 +1,70 @@
+server:
+  port: ${SERVER_PORT:8000}
+
+spring:
+  application:
+    name: lifeos-api-gateway
+
+  cloud:
+    gateway:
+      # ---------------------------------------------------------------------------
+      # Route definitions
+      #
+      # Downstream services trust X-User-Id injected by JwtAuthenticationFilter.
+      # They must never re-validate the Bearer token themselves.
+      # ---------------------------------------------------------------------------
+      routes:
+        # Auth service — no JWT required (whitelisted in JwtAuthenticationFilter)
+        - id: auth-service
+          uri: ${AUTH_SERVICE_URL:http://auth-service:8081}
+          predicates:
+            - Path=/auth/**
+
+        # Habit service — JWT required
+        - id: habit-service
+          uri: ${HABIT_SERVICE_URL:http://habit-service:8082}
+          predicates:
+            - Path=/api/habits/**
+
+        # Finance service — JWT required
+        - id: finance-service
+          uri: ${FINANCE_SERVICE_URL:http://finance-service:8083}
+          predicates:
+            - Path=/api/transactions/**
+
+      # Default timeout settings
+      httpclient:
+        connect-timeout: 3000   # ms
+        response-timeout: 30s
+
+# ---------------------------------------------------------------------------
+# JWT
+# ---------------------------------------------------------------------------
+jwt:
+  # In production, always override with a strong random secret (≥32 chars).
+  # The dev fallback below lets the service start locally without the env var,
+  # but any token signed with it has zero security value.
+  secret: ${JWT_SECRET:dev-only-secret-do-not-use-in-production-!!!}
+
+# ---------------------------------------------------------------------------
+# Actuator
+# ---------------------------------------------------------------------------
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      show-details: when_authorized
+
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{correlationId}] %logger{36} - %msg%n"
+  level:
+    root: INFO
+    com.lifeos.gateway: DEBUG
+    org.springframework.cloud.gateway: INFO
